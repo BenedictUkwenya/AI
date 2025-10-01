@@ -1,0 +1,23 @@
+.provider-selector {
+  display: flex;
+  align-items: center;
+}
+.provider-select {
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background-color: #222222;
+  border: 1px solid #333;
+  color: white;
+  font-family: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: border-color 0.3s ease;
+}
+.provider-select:focus {
+  outline: none;
+  border-color: #4C7EFF;
+  box-shadow: 0 0 0 2px rgba(76, 126, 255, 0.3);
+}
+.provider-select option {
+  background-color: #222222;
+}
