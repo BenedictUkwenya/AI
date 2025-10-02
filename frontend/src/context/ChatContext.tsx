@@ -73,7 +73,7 @@ The user came here for: ${purpose}.
           { id: 'gemini', name: 'Google Gemini' },
           { id: 'huggingface', name: 'HuggingFace' }
         ]);
-        setSelectedProvider('openai'); // Default to OpenAI if backend is down
+        setSelectedProvider('gemini'); // Default to OpenAI if backend is down
       }
     };
     fetchProviders();
