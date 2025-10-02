@@ -1,9 +1,8 @@
 import React, { useEffect, useState, createContext, useContext } from 'react';
 import { useLocation } from 'react-router-dom';
 
-// Define the API Base URL using a React environment variable
-// Render will inject REACT_APP_API_URL during the build
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+ 
+const API_BASE_URL = 'https://ai-backend-27q0.onrender.com';
 
 interface Message {
   sender: 'user' | 'ai';
@@ -31,6 +30,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const purpose = location.state?.purpose || 'general'; // Landing page context
 
+  // Initial greeting stays as your original message
   const [messages, setMessages] = useState<Message[]>([{
     sender: 'ai',
     text: 'Hello! I am your AI business assistant. I can help you capture leads and boost your sales. How can I help you today?'
@@ -38,8 +38,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const [loading, setLoading] = useState(false);
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [selectedProvider, setSelectedProvider] = useState('ollama');
+  const [selectedProvider, setSelectedProvider] = useState('ollama'); // Default to 'ollama' or another suitable one
 
+  // SYSTEM PROMPT for all AI responses
   const SYSTEM_PROMPT = `
 You are a professional AI business assistant. Your goal is to chat with users
 to help them boost sales, capture leads, and provide business advice.
@@ -47,20 +48,32 @@ Always respond politely, persuasively, and in a friendly tone.
 The user came here for: ${purpose}.
 `;
 
+  // Fetch available providers from backend
   useEffect(() => {
     const fetchProviders = async () => {
       try {
-        // Use the environment variable here
+        // Use the hardcoded deployed backend URL
         const response = await fetch(`${API_BASE_URL}/api/providers`);
         const data = await response.json();
         setProviders(data.providers);
-        if (data.providers.length > 0) setSelectedProvider(data.providers[0].id);
+        // Set 'ollama' as default only if it's available, otherwise pick the first
+        if (data.providers.length > 0) {
+            const ollamaProvider = data.providers.find((p: Provider) => p.id === 'ollama');
+            if (ollamaProvider) {
+                setSelectedProvider('ollama');
+            } else {
+                setSelectedProvider(data.providers[0].id);
+            }
+        }
       } catch (error) {
         console.error('Failed to fetch providers:', error);
+        // Fallback providers in case the backend is unreachable
         setProviders([
-          { id: 'ollama', name: 'Ollama (Local)' },
-          { id: 'openai', name: 'OpenAI' }
+          { id: 'openai', name: 'OpenAI' }, // Prioritize working ones if backend fails
+          { id: 'gemini', name: 'Google Gemini' },
+          { id: 'huggingface', name: 'HuggingFace' }
         ]);
+        setSelectedProvider('openai'); // Default to OpenAI if backend is down
       }
     };
     fetchProviders();
@@ -73,11 +86,16 @@ The user came here for: ${purpose}.
   const sendMessage = async (text: string) => {
     try {
       setLoading(true);
+
+      // Add user message
       addMessage({ sender: 'user', text });
+
+      // Show AI thinking
       const thinkingMessage: Message = { sender: 'ai', text: 'AI is thinking...' };
       setMessages(prev => [...prev, thinkingMessage]);
 
-      // Use the environment variable here
+      // Send message to backend with SYSTEM_PROMPT
+      // Use the hardcoded deployed backend URL
       const response = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -90,6 +108,7 @@ The user came here for: ${purpose}.
       const data = await response.json();
       const responseText = response.ok ? data.response : `Error: ${data.error || 'Failed to get response from AI service'}`;
 
+      // Replace thinking message with AI response
       setMessages(prev => prev.filter(msg => msg !== thinkingMessage).concat({
         sender: 'ai',
         text: responseText
@@ -99,7 +118,7 @@ The user came here for: ${purpose}.
       console.error('Error sending message:', error);
       setMessages(prev => prev.filter(msg => msg.text !== 'AI is thinking...').concat({
         sender: 'ai',
-        text: `Error: ${error instanceof Error ? error.message : "Failed to connect to backend server. Make sure it's running."}`
+        text: `Error: ${error instanceof Error ? error.message : "Failed to connect to backend server. Check your network or server status."}`
       }));
     } finally {
       setLoading(false);
