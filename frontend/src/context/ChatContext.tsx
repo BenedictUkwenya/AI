@@ -70,7 +70,7 @@ The user came here for: ${purpose}.
         // Fallback providers in case the backend is unreachable
         setProviders([
           { id: 'openai', name: 'OpenAI' }, // Prioritize working ones if backend fails
-          { id: 'gemini', name: 'Sam\'s AI' },
+          { id: 'gemini', name: 'Google Gemini' },
           { id: 'huggingface', name: 'HuggingFace' }
         ]);
         setSelectedProvider('gemini'); // Default to OpenAI if backend is down
